@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#111113">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Champions BGM">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Champions BGM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <h1 id="appName">Champions BGM</h1>
+  <span class="ver" id="version"></span>
+</header>
+
+<main>
+
+  <section id="p-home" class="panel">
+    <h2>ホーム</h2>
+    <div class="card">
+      <p>まだBGMが登録されていません。</p>
+      <p class="sub">登録機能はv0.3で追加されます。</p>
+    </div>
+  </section>
+
+  <section id="p-add" class="panel" hidden>
+    <h2>登録</h2>
+    <div class="card">
+      <h3>動作確認（v0.1のみ）</h3>
+      <p class="sub">動画のURLまたはIDと開始位置を入れて「YouTubeで開く」を押すと、設定の再生方式で公式アプリへ移動します。</p>
+      <label for="url">動画のURLまたはID</label>
+      <input type="text" id="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtu.be/...">
+      <label for="sec">開始位置（秒、または 分:秒）</label>
+      <input type="text" id="sec" inputmode="numeric" autocapitalize="off" autocorrect="off" value="30" placeholder="30 または 0:30">
+      <p class="err" id="err" role="alert"></p>
+      <a class="btn off" id="openLink" aria-disabled="true">YouTubeで開く</a>
+      <p class="sub small" id="preview"></p>
+    </div>
+  </section>
+
+  <section id="p-lib" class="panel" hidden>
+    <h2>ライブラリ</h2>
+    <div class="card">
+      <p>登録したBGMがここに並びます。</p>
+      <p class="sub">v0.3以降で追加されます。</p>
+    </div>
+  </section>
+
+  <section id="p-set" class="panel" hidden>
+    <h2>設定</h2>
+
+    <div class="card">
+      <h3>再生方式</h3>
+      <label class="opt"><input type="radio" name="lm" value="A"><span><b>A（標準）</b><br><span class="sub">同じ画面でYouTubeを開く</span></span></label>
+      <label class="opt"><input type="radio" name="lm" value="B"><span><b>B</b><br><span class="sub">新しいタブで開く</span></span></label>
+      <label class="opt"><input type="radio" name="lm" value="C"><span><b>C</b><br><span class="sub">短縮URL（youtu.be）で開く</span></span></label>
+      <p class="note">同じ動画が一時停止中だと、リンクから開いても自動再生されず、YouTubeアプリで再生ボタンを押す必要がある場合があります。</p>
+    </div>
+
+    <div class="card">
+      <h3>アプリの状態</h3>
+      <dl>
+        <dt>バージョン</dt><dd id="verInfo"></dd>
+        <dt>表示モード</dt><dd id="dispMode"></dd>
+        <dt>オフライン対応</dt><dd id="swState"></dd>
+      </dl>
+      <button type="button" id="btnUpdate">更新を確認</button>
+      <p class="sub" id="updState" role="status"></p>
+      <button type="button" id="btnApply" hidden>更新して再読み込み</button>
+    </div>
+  </section>
+
+</main>
+
+<nav class="tabbar" aria-label="メインメニュー">
+  <button type="button" class="tab on" data-tab="home">ホーム</button>
+  <button type="button" class="tab" data-tab="add">登録</button>
+  <button type="button" class="tab" data-tab="lib">ライブラリ</button>
+  <button type="button" class="tab" data-tab="set">設定</button>
+</nav>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
