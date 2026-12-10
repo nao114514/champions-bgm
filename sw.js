@@ -6,6 +6,8 @@ var FILES = [
   "index.html",
   "style.css",
   "app.js",
+  "db.js",
+  "backup.js",
   "config.js",
   "manifest.webmanifest",
   "icon-192.png",
