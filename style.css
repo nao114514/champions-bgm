@@ -188,3 +188,6 @@ ul.dev {
   color: var(--sub);
 }
 ul.dev li { padding: 6px 0; border-top: 1px solid var(--line); word-break: break-all; }
+
+/* hidden 属性を、他のdisplay指定に負けないようにする（v0.2.1） */
+[hidden] { display: none !important; }
