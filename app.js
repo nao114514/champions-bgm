@@ -459,12 +459,25 @@
   $("#btnGoLib").addEventListener("click", function () { showTab("lib"); });
 
   /* ---- ライブラリ ---- */
+  var query = "";
+  var favOnly = false;
+
+  function matches(t) {
+    if (favOnly && !t.favorite) return false;
+    if (query === "") return true;
+    var hay = ((t.title || "") + " " + (t.channel || "")).toLowerCase();
+    return hay.indexOf(query) >= 0;
+  }
+
   function renderLib() {
     var ul = $("#libList");
     while (ul.firstChild) ul.removeChild(ul.firstChild);
-    var list = tracks.slice().sort(function (a, b) { return b.addedAt - a.addedAt; });
-    $("#libEmpty").hidden = list.length > 0;
-    $("#libCount").textContent = list.length > 0 ? list.length + "件" : "";
+    var all = tracks.slice().sort(function (a, b) { return b.addedAt - a.addedAt; });
+    var list = all.filter(matches);
+    $("#libEmpty").hidden = all.length > 0;
+    $("#libNone").hidden = !(all.length > 0 && list.length === 0);
+    $("#libCount").textContent = all.length > 0 ?
+      (list.length === all.length ? all.length + "件" : list.length + " / " + all.length + "件") : "";
     list.forEach(function (t) {
       var li = document.createElement("li");
       li.className = "row";
@@ -480,7 +493,7 @@
       main.className = "rowmain";
       var tt = document.createElement("span");
       tt.className = "rt";
-      tt.textContent = t.title || "（タイトル未取得）";
+      tt.textContent = (t.favorite ? "★ " : "") + (t.title || "（タイトル未取得）");
       var cc = document.createElement("span");
       cc.className = "rc";
       cc.textContent = (t.channel ? t.channel + "／" : "") + "開始 " + fmtSec(t.startSec || 0);
@@ -499,8 +512,32 @@
     });
   }
 
+  var qTimer = null;
+  $("#libQ").addEventListener("input", function () {
+    if (qTimer) clearTimeout(qTimer);
+    qTimer = setTimeout(function () {
+      query = $("#libQ").value.trim().toLowerCase();
+      renderLib();
+    }, 150);
+  });
+  $("#favOnly").addEventListener("click", function () {
+    favOnly = !favOnly;
+    this.setAttribute("aria-pressed", favOnly ? "true" : "false");
+    this.classList.toggle("on", favOnly);
+    renderLib();
+  });
+
   /* ---- 詳細シート ---- */
   var sheetTrack = null;
+  var sheetFav = false;
+
+  function showFav() {
+    var b = $("#shFav");
+    b.textContent = sheetFav ? "★ お気に入り（タップで解除）" : "☆ お気に入りに追加";
+    b.setAttribute("aria-pressed", sheetFav ? "true" : "false");
+    b.classList.toggle("on", sheetFav);
+  }
+  $("#shFav").addEventListener("click", function () { sheetFav = !sheetFav; showFav(); });
 
   function sheetSec() { return parseSec($("#shSec").value); }
   function updateSheetLink() {
@@ -516,6 +553,8 @@
     var t = findTrack(id);
     if (!t) return;
     sheetTrack = t;
+    sheetFav = !!t.favorite;
+    showFav();
     $("#shTitle").value = t.title || "";
     $("#shCh").value = t.channel || "";
     $("#shSec").value = String(t.startSec || 0);
@@ -550,6 +589,7 @@
     rec.title = $("#shTitle").value.trim().slice(0, 200);
     rec.channel = $("#shCh").value.trim().slice(0, 200);
     rec.startSec = sec;
+    rec.favorite = sheetFav;
     DB.putTracks([rec]).then(function () {
       dirty = true;
       closeSheet();
@@ -559,10 +599,49 @@
     });
   });
 
-  /* ---- 全削除（個別削除はv0.4で追加） ---- */
+  /* ---- 削除と元に戻す ---- */
+  var undoRec = null;
+  var undoTimer = null;
+  function hideUndo() {
+    if (undoTimer) { clearTimeout(undoTimer); undoTimer = null; }
+    $("#undo").hidden = true;
+    undoRec = null;
+  }
+  function showUndo(rec) {
+    hideUndo();
+    undoRec = rec;
+    $("#undoMsg").textContent = "「" + (rec.title || "（タイトル未取得）").slice(0, 20) + "」を削除しました。";
+    $("#undo").hidden = false;
+    undoTimer = setTimeout(hideUndo, 10000);
+  }
+  $("#shDel").addEventListener("click", function () {
+    if (!sheetTrack) return;
+    var rec = sheetTrack;
+    DB.deleteTrack(rec.videoId).then(function () {
+      dirty = true;
+      closeSheet();
+      showUndo(rec);
+      return refreshData();
+    }).catch(function () {
+      $("#shErr").textContent = "削除できませんでした。";
+    });
+  });
+  $("#btnUndo").addEventListener("click", function () {
+    var rec = undoRec;
+    if (!rec) return;
+    hideUndo();
+    DB.putTracks([rec]).then(function () {
+      dirty = true;
+      return refreshData();
+    }).catch(function () {
+      $("#addMsg").textContent = "元に戻せませんでした。";
+    });
+  });
+
+  /* ---- 全削除 ---- */
   $("#btnWipe").addEventListener("click", function () {
     if (!window.confirm("登録データをすべて削除します。よろしいですか？")) return;
-    DB.clearTracks().then(function () { dirty = true; return refreshData(); }).catch(dbFail);
+    DB.clearTracks().then(function () { dirty = true; hideUndo(); return refreshData(); }).catch(dbFail);
   });
 
   /* ---- 表示モード ---- */

@@ -70,6 +70,14 @@
     });
   }
 
+  function deleteTrack(videoId) {
+    return open().then(function (db) {
+      var tx = db.transaction("tracks", "readwrite");
+      tx.objectStore("tracks").delete(videoId);
+      return txDone(tx);
+    });
+  }
+
   function clearTracks() {
     return open().then(function (db) {
       var tx = db.transaction("tracks", "readwrite");
@@ -122,6 +130,7 @@
     getSetting: getSetting,
     setSetting: setSetting,
     putTracks: putTracks,
+    deleteTrack: deleteTrack,
     clearTracks: clearTracks,
     applyBackup: applyBackup
   };

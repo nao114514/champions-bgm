@@ -58,9 +58,17 @@
 
   <section id="p-lib" class="panel" hidden>
     <h2>ライブラリ <span class="sub" id="libCount"></span></h2>
+    <div class="bar">
+      <input type="search" id="libQ" placeholder="曲名・チャンネルで検索" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="favOnly" class="sec" aria-pressed="false">★のみ</button>
+    </div>
     <div class="card" id="libEmpty">
       <p>まだBGMが登録されていません。</p>
       <p class="sub">「登録」タブで、YouTubeのURLを貼り付けて登録します。</p>
+    </div>
+    <div class="card" id="libNone" hidden>
+      <p>条件に合うBGMがありません。</p>
+      <p class="sub">検索のことばや「★のみ」を見直してください。</p>
     </div>
     <ul id="libList" class="lib"></ul>
   </section>
@@ -91,7 +99,7 @@
         <button type="button" id="btnCopy" class="sec">コピー</button>
       </div>
       <button type="button" id="btnWipe" class="danger">登録データをすべて削除</button>
-      <p class="sub small">個別の削除は、次のバージョンで追加します。</p>
+      <p class="sub small">曲ごとの削除は、ライブラリの詳細画面からできます。</p>
     </div>
 
     <div class="card">
@@ -133,6 +141,7 @@
 <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shHead">
   <div class="sheet-body">
     <h3 id="shHead">詳細</h3>
+    <button type="button" id="shFav" class="sec" aria-pressed="false">☆ お気に入りに追加</button>
     <label for="shTitle">タイトル</label>
     <input type="text" id="shTitle" maxlength="200">
     <label for="shCh">チャンネル名</label>
@@ -150,7 +159,13 @@
     <a class="btn" id="shPlay">YouTubeで開く</a>
     <button type="button" id="shSave">保存</button>
     <button type="button" id="shClose" class="sec">閉じる</button>
+    <button type="button" id="shDel" class="danger">この曲を削除</button>
   </div>
+</div>
+
+<div id="undo" class="undo" hidden role="status">
+  <span id="undoMsg">削除しました。</span>
+  <button type="button" id="btnUndo">元に戻す</button>
 </div>
 
 <nav class="tabbar" aria-label="メインメニュー">

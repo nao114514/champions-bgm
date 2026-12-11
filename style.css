@@ -284,3 +284,25 @@ a.play {
 }
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .steps button { margin-top: 8px; }
+
+/* ---- v0.4 追加 ---- */
+.bar { display: flex; gap: 8px; align-items: stretch; margin: 8px 0; }
+.bar input { flex: 1; min-width: 0; margin: 0; }
+.bar button { flex: none; width: auto; margin: 0; padding: 0 14px; }
+button.on { background: var(--accent); color: #fff; }
+.undo {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #222;
+  color: #fff;
+  border-radius: 12px;
+}
+.undo span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.undo button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; background: #fff; color: #111; }
