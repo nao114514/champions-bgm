@@ -26,32 +26,43 @@
   <section id="p-home" class="panel">
     <h2>ホーム</h2>
     <div class="card">
-      <p>まだBGMが登録されていません。</p>
-      <p class="sub">登録機能はv0.3で追加されます。</p>
+      <p>登録したBGMは「ライブラリ」に並びます。</p>
+      <p class="sub">ホーム画面は、あとのバージョンで作ります。</p>
     </div>
   </section>
 
   <section id="p-add" class="panel" hidden>
     <h2>登録</h2>
     <div class="card">
-      <h3>動作確認（v0.1のみ）</h3>
-      <p class="sub">動画のURLまたはIDと開始位置を入れて「YouTubeで開く」を押すと、設定の再生方式で公式アプリへ移動します。</p>
-      <label for="url">動画のURLまたはID</label>
-      <input type="text" id="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtu.be/...">
-      <label for="sec">開始位置（秒、または 分:秒）</label>
-      <input type="text" id="sec" inputmode="numeric" autocapitalize="off" autocorrect="off" value="30" placeholder="30 または 0:30">
-      <p class="err" id="err" role="alert"></p>
-      <a class="btn off" id="openLink" aria-disabled="true">YouTubeで開く</a>
-      <p class="sub small" id="preview"></p>
+      <label for="addUrl">YouTubeのURL</label>
+      <input type="text" id="addUrl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtu.be/...">
+      <button type="button" id="btnPaste" class="sec">クリップボードから貼り付け</button>
+
+      <div id="prev" class="prev" hidden>
+        <img id="prevImg" class="thumb" alt="">
+        <div class="prev-text">
+          <b id="prevTitle"></b>
+          <span class="sub" id="prevCh"></span>
+          <span class="sub small" id="metaState"></span>
+        </div>
+      </div>
+
+      <label for="addSec">開始位置（秒、または 分:秒）</label>
+      <input type="text" id="addSec" inputmode="numeric" autocapitalize="off" autocorrect="off" value="0" placeholder="0 または 1:30">
+      <p class="err" id="addErr" role="alert"></p>
+      <button type="button" id="btnAdd" disabled>ライブラリに登録</button>
+      <p class="sub" id="addMsg" role="status"></p>
+      <button type="button" id="btnGoLib" class="sec" hidden>ライブラリを見る</button>
     </div>
   </section>
 
   <section id="p-lib" class="panel" hidden>
-    <h2>ライブラリ</h2>
-    <div class="card">
-      <p>登録したBGMがここに並びます。</p>
-      <p class="sub">v0.3以降で追加されます。</p>
+    <h2>ライブラリ <span class="sub" id="libCount"></span></h2>
+    <div class="card" id="libEmpty">
+      <p>まだBGMが登録されていません。</p>
+      <p class="sub">「登録」タブで、YouTubeのURLを貼り付けて登録します。</p>
     </div>
+    <ul id="libList" class="lib"></ul>
   </section>
 
   <section id="p-set" class="panel" hidden>
@@ -63,6 +74,45 @@
       <label class="opt"><input type="radio" name="lm" value="B"><span><b>B</b><br><span class="sub">新しいタブで開く</span></span></label>
       <label class="opt"><input type="radio" name="lm" value="C"><span><b>C</b><br><span class="sub">短縮URL（youtu.be）で開く</span></span></label>
       <p class="note">同じ動画が一時停止中だと、リンクから開いても自動再生されず、YouTubeアプリで再生ボタンを押す必要がある場合があります。</p>
+    </div>
+
+    <div class="card">
+      <h3>データ</h3>
+      <dl>
+        <dt>登録数</dt><dd id="cnt">-</dd>
+        <dt>最終バックアップ</dt><dd id="lastBk">-</dd>
+        <dt>データ保護</dt><dd id="persist">-</dd>
+      </dl>
+      <button type="button" id="btnExport">バックアップを書き出す</button>
+      <p class="sub" id="exportMsg" role="status"></p>
+      <div id="exportBox" hidden>
+        <p class="sub">共有メニューを使えなかったため、下のテキストをコピーして、メモなどに保存してください。</p>
+        <textarea id="exportText" readonly rows="6"></textarea>
+        <button type="button" id="btnCopy" class="sec">コピー</button>
+      </div>
+      <button type="button" id="btnWipe" class="danger">登録データをすべて削除</button>
+      <p class="sub small">個別の削除は、次のバージョンで追加します。</p>
+    </div>
+
+    <div class="card">
+      <h3>復元</h3>
+      <p class="note">復元の前に、現在のデータをバックアップしてください。</p>
+      <label for="fileIn">バックアップファイルを選ぶ</label>
+      <input type="file" id="fileIn" accept=".json,application/json,text/plain">
+      <label for="pasteIn">またはJSONを貼り付け</label>
+      <textarea id="pasteIn" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <button type="button" id="btnCheck" class="sec">内容を確認</button>
+      <p class="err" id="rErr" role="alert"></p>
+
+      <div id="rBox" hidden>
+        <p id="rSummary"></p>
+        <label class="opt"><input type="radio" name="rm" value="merge" checked><span><b>統合（標準）</b><br><span class="sub">今のデータに足す。重複は新しい方を採用</span></span></label>
+        <label class="opt"><input type="radio" name="rm" value="replace"><span><b>置き換え</b><br><span class="sub">今のデータを消して、バックアップの内容にする</span></span></label>
+        <p class="sub" id="gateMsg"></p>
+        <label class="opt" id="gateRow" hidden><input type="checkbox" id="noBk"><span>バックアップなしで復元する</span></label>
+        <button type="button" id="btnRestore" disabled>復元を実行</button>
+      </div>
+      <p class="sub" id="rMsg" role="status"></p>
     </div>
 
     <div class="card">
@@ -80,6 +130,29 @@
 
 </main>
 
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shHead">
+  <div class="sheet-body">
+    <h3 id="shHead">詳細</h3>
+    <label for="shTitle">タイトル</label>
+    <input type="text" id="shTitle" maxlength="200">
+    <label for="shCh">チャンネル名</label>
+    <input type="text" id="shCh" maxlength="200">
+    <label for="shSec">開始位置（秒、または 分:秒）</label>
+    <input type="text" id="shSec" inputmode="numeric" autocapitalize="off" autocorrect="off">
+    <div class="steps">
+      <button type="button" class="sec" data-step="-10">−10</button>
+      <button type="button" class="sec" data-step="-1">−1</button>
+      <button type="button" class="sec" data-step="1">＋1</button>
+      <button type="button" class="sec" data-step="10">＋10</button>
+    </div>
+    <p class="err" id="shErr" role="alert"></p>
+    <p class="note">同じ動画が一時停止中だと、自動再生されず、YouTubeアプリで再生ボタンを押す必要がある場合があります。</p>
+    <a class="btn" id="shPlay">YouTubeで開く</a>
+    <button type="button" id="shSave">保存</button>
+    <button type="button" id="shClose" class="sec">閉じる</button>
+  </div>
+</div>
+
 <nav class="tabbar" aria-label="メインメニュー">
   <button type="button" class="tab on" data-tab="home">ホーム</button>
   <button type="button" class="tab" data-tab="add">登録</button>
@@ -88,6 +161,8 @@
 </nav>
 
 <script src="config.js"></script>
+<script src="db.js"></script>
+<script src="backup.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
