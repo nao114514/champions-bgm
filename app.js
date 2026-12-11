@@ -350,7 +350,7 @@
     updState.textContent = "この環境では更新確認を使えません。";
   } else {
     swState.textContent = navigator.serviceWorker.controller ? "有効" : "準備中（一度閉じて開き直すと有効）";
-    navigator.serviceWorker.register("sw.js").then(function (r) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) {
       reg = r;
       if (reg.waiting && navigator.serviceWorker.controller) showWaiting();
     }).catch(function () { swState.textContent = "登録に失敗"; });

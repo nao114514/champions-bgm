@@ -1,6 +1,7 @@
-importScripts("config.js");
-
-var CACHE = "champions-bgm-" + self.APP_CONFIG.APP_VERSION;
+/* バージョンを上げるときは、この VERSION と config.js の APP_VERSION を必ず同じ値にする。
+   sw.js 自体の中身が変わらないと、端末が更新を検知できないため、ここにも書いておく。 */
+var VERSION = "0.2.2";
+var CACHE = "champions-bgm-" + VERSION;
 var FILES = [
   "./",
   "index.html",
