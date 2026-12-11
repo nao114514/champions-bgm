@@ -66,51 +66,6 @@
     </div>
 
     <div class="card">
-      <h3>データ</h3>
-      <dl>
-        <dt>登録数</dt><dd id="cnt">-</dd>
-        <dt>最終バックアップ</dt><dd id="lastBk">-</dd>
-        <dt>データ保護</dt><dd id="persist">-</dd>
-      </dl>
-      <button type="button" id="btnExport">バックアップを書き出す</button>
-      <p class="sub" id="exportMsg" role="status"></p>
-      <div id="exportBox" hidden>
-        <p class="sub">共有メニューを使えなかったため、下のテキストをコピーして、メモなどに保存してください。</p>
-        <textarea id="exportText" readonly rows="6"></textarea>
-        <button type="button" id="btnCopy" class="sec">コピー</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>復元</h3>
-      <p class="note">復元の前に、現在のデータをバックアップしてください。</p>
-      <label for="fileIn">バックアップファイルを選ぶ</label>
-      <input type="file" id="fileIn" accept=".json,application/json,text/plain">
-      <label for="pasteIn">またはJSONを貼り付け</label>
-      <textarea id="pasteIn" rows="4" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-      <button type="button" id="btnCheck" class="sec">内容を確認</button>
-      <p class="err" id="rErr" role="alert"></p>
-
-      <div id="rBox" hidden>
-        <p id="rSummary"></p>
-        <label class="opt"><input type="radio" name="rm" value="merge" checked><span><b>統合（標準）</b><br><span class="sub">今のデータに足す。重複は新しい方を採用</span></span></label>
-        <label class="opt"><input type="radio" name="rm" value="replace"><span><b>置き換え</b><br><span class="sub">今のデータを消して、バックアップの内容にする</span></span></label>
-        <p class="sub" id="gateMsg"></p>
-        <label class="opt" id="gateRow" hidden><input type="checkbox" id="noBk"><span>バックアップなしで復元する</span></label>
-        <button type="button" id="btnRestore" disabled>復元を実行</button>
-      </div>
-      <p class="sub" id="rMsg" role="status"></p>
-    </div>
-
-    <div class="card">
-      <h3>開発用（v0.2のみ）</h3>
-      <p class="sub">動作確認のためのボタンです。v0.3で整理します。</p>
-      <button type="button" id="btnSeed" class="sec">テストデータ5件を追加</button>
-      <button type="button" id="btnWipe" class="danger">登録データをすべて削除</button>
-      <ul id="devList" class="dev"></ul>
-    </div>
-
-    <div class="card">
       <h3>アプリの状態</h3>
       <dl>
         <dt>バージョン</dt><dd id="verInfo"></dd>
@@ -133,8 +88,6 @@
 </nav>
 
 <script src="config.js"></script>
-<script src="db.js"></script>
-<script src="backup.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
