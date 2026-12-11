@@ -191,3 +191,96 @@ ul.dev li { padding: 6px 0; border-top: 1px solid var(--line); word-break: break
 
 /* hidden 属性を、他のdisplay指定に負けないようにする（v0.2.1） */
 [hidden] { display: none !important; }
+
+/* ---- v0.3 追加 ---- */
+.prev {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.prev-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+.prev-text b { overflow-wrap: anywhere; }
+
+.thumb {
+  width: 96px;
+  height: 54px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--line);
+}
+
+ul.lib { list-style: none; margin: 0; padding: 0; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  margin: 8px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.rowmain {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  text-align: left;
+  font-weight: 400;
+  background: transparent;
+  color: var(--text);
+}
+.rt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.rc { color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }
+a.play {
+  flex: none;
+  width: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  font-size: 20px;
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.45);
+}
+.sheet-body {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 16px 16px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.steps button { margin-top: 8px; }
