@@ -493,39 +493,104 @@
     $("#libNone").hidden = !(all.length > 0 && list.length === 0);
     $("#libCount").textContent = all.length > 0 ?
       (list.length === all.length ? all.length + "件" : list.length + " / " + all.length + "件") : "";
-    list.forEach(function (t) {
-      var li = document.createElement("li");
-      li.className = "row";
-      var img = document.createElement("img");
-      img.className = "thumb";
-      img.alt = "";
-      img.loading = "lazy";
-      img.src = thumbFor(t.videoId);
-      li.appendChild(img);
-
-      var main = document.createElement("button");
-      main.type = "button";
-      main.className = "rowmain";
-      var tt = document.createElement("span");
-      tt.className = "rt";
-      tt.textContent = (t.favorite ? "★ " : "") + (t.title || "（タイトル未取得）");
-      var cc = document.createElement("span");
-      cc.className = "rc";
-      cc.textContent = (t.channel ? t.channel + "／" : "") + "開始 " + fmtSec(t.startSec || 0);
-      main.appendChild(tt);
-      main.appendChild(cc);
-      main.addEventListener("click", function () { openSheet(t.videoId); });
-      li.appendChild(main);
-
-      var a = document.createElement("a");
-      a.className = "btn play";
-      a.setAttribute("aria-label", "再生（YouTubeで開く）");
-      a.textContent = "▶";
-      setLinkAttrs(a, t.videoId, t.startSec || 0);
-      li.appendChild(a);
-      ul.appendChild(li);
-    });
+    list.forEach(function (t) { ul.appendChild(buildRow(t)); });
+    renderHome(all);
   }
+
+  /* 一覧の1行（ライブラリとホームで共通） */
+  function buildRow(t) {
+    var li = document.createElement("li");
+    li.className = "row";
+    var img = document.createElement("img");
+    img.className = "thumb";
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = thumbFor(t.videoId);
+    li.appendChild(img);
+
+    var main = document.createElement("button");
+    main.type = "button";
+    main.className = "rowmain";
+    var tt = document.createElement("span");
+    tt.className = "rt";
+    tt.textContent = (t.favorite ? "★ " : "") + (t.title || "（タイトル未取得）");
+    var cc = document.createElement("span");
+    cc.className = "rc";
+    cc.textContent = (t.channel ? t.channel + "／" : "") + "開始 " + fmtSec(t.startSec || 0);
+    main.appendChild(tt);
+    main.appendChild(cc);
+    main.addEventListener("click", function () { openSheet(t.videoId); });
+    li.appendChild(main);
+
+    var a = document.createElement("a");
+    a.className = "btn play";
+    a.setAttribute("aria-label", "再生（YouTubeで開く）");
+    a.textContent = "▶";
+    setLinkAttrs(a, t.videoId, t.startSec || 0);
+    li.appendChild(a);
+    return li;
+  }
+
+  /* ---- ホーム ---- */
+  var HOME_RECENT = 3;
+  var HOME_FAV_FIRST = 5;
+  var HOME_FAV_MAX = 20;
+  var favExpanded = false;
+
+  function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  // all = 登録の新しい順の全曲
+  function renderHome(all) {
+    var favs = all.filter(function (t) { return t.favorite; });
+    var has = all.length > 0;
+    $("#homeEmpty").hidden = has;
+    $("#homeStats").hidden = !has;
+    $("#homeRecent").hidden = !has;
+    $("#homeFav").hidden = favs.length === 0;
+    $("#hmCount").textContent = all.length + " 曲";
+    $("#hmFavCount").textContent = favs.length + " 曲";
+
+    var rl = $("#hmRecent");
+    clearEl(rl);
+    all.slice(0, HOME_RECENT).forEach(function (t) { rl.appendChild(buildRow(t)); });
+
+    var fl = $("#hmFav");
+    clearEl(fl);
+    var shownMax = Math.min(favs.length, HOME_FAV_MAX);
+    var limit = favExpanded ? shownMax : Math.min(shownMax, HOME_FAV_FIRST);
+    favs.slice(0, limit).forEach(function (t) { fl.appendChild(buildRow(t)); });
+    $("#hmFavNote").textContent = favs.length > 0 ? "（" + limit + " / " + favs.length + "曲を表示）" : "";
+
+    var more = $("#hmMore");
+    if (!favExpanded && shownMax > HOME_FAV_FIRST) {
+      more.hidden = false;
+      more.textContent = "もっと見る（残り" + (shownMax - HOME_FAV_FIRST) + "曲）";
+    } else if (favExpanded && shownMax > HOME_FAV_FIRST) {
+      more.hidden = false;
+      more.textContent = "閉じる";
+    } else {
+      more.hidden = true;
+    }
+    $("#hmLib").hidden = favs.length <= HOME_FAV_MAX;
+  }
+
+  $("#hmMore").addEventListener("click", function () { favExpanded = !favExpanded; renderLib(); });
+  $("#hmLib").addEventListener("click", function () {
+    favOnly = true;
+    var b = $("#favOnly");
+    b.setAttribute("aria-pressed", "true");
+    b.classList.add("on");
+    renderLib();
+    showTab("lib");
+  });
+  $("#goAdd").addEventListener("click", function () {
+    showTab("add");
+    $("#addUrl").focus();
+  });
+  $("#goSearch").addEventListener("click", function () {
+    showTab("add");
+    $("#searchQ").focus();
+  });
 
   var qTimer = null;
   $("#libQ").addEventListener("input", function () {

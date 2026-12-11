@@ -25,9 +25,29 @@
 
   <section id="p-home" class="panel">
     <h2>ホーム</h2>
-    <div class="card">
-      <p>登録したBGMは「ライブラリ」に並びます。</p>
-      <p class="sub">ホーム画面は、あとのバージョンで作ります。</p>
+    <div class="card" id="homeEmpty">
+      <p>まだBGMが登録されていません。</p>
+      <p class="sub">YouTubeで曲を探して、URLを貼り付けると登録できます。</p>
+    </div>
+    <div class="card" id="homeStats">
+      <dl>
+        <dt>登録数</dt><dd id="hmCount">-</dd>
+        <dt>お気に入り</dt><dd id="hmFavCount">-</dd>
+      </dl>
+    </div>
+    <div class="quick">
+      <button type="button" id="goAdd">URLを貼り付けて登録</button>
+      <button type="button" id="goSearch" class="sec">YouTubeで検索</button>
+    </div>
+    <div id="homeRecent">
+      <h3>最近登録した曲</h3>
+      <ul id="hmRecent" class="lib"></ul>
+    </div>
+    <div id="homeFav">
+      <h3>お気に入り <span class="sub" id="hmFavNote"></span></h3>
+      <ul id="hmFav" class="lib"></ul>
+      <button type="button" id="hmMore" class="sec" hidden></button>
+      <button type="button" id="hmLib" class="sec" hidden>ライブラリの★のみで見る</button>
     </div>
   </section>
 

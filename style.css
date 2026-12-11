@@ -306,3 +306,9 @@ button.on { background: var(--accent); color: #fff; }
 }
 .undo span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .undo button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; background: #fff; color: #111; }
+
+/* ---- v0.6 追加（ホーム） ---- */
+.quick { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 16px; }
+.quick button { margin: 0; }
+#p-home h3 { margin: 16px 0 6px; }
+#homeFav > button { margin-top: 8px; }
