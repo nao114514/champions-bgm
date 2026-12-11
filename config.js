@@ -4,5 +4,5 @@
    名前を変える場合は、manifest.webmanifest と index.html の title 系の記述も合わせて変更してください。 */
 self.APP_CONFIG = {
   APP_NAME: "Champions BGM",
-  APP_VERSION: "0.3.2"
+  APP_VERSION: "0.3.3"
 };

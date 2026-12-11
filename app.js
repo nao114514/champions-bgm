@@ -34,14 +34,16 @@
     if (["A", "B", "C"].indexOf(m) < 0) m = "A";
     mode = m;
     $all('input[name="lm"]').forEach(function (r) { r.checked = r.value === m; });
-    refresh();
+    renderLib();
+    if (sheetTrack) updateSheetLink();
   }
   $all('input[name="lm"]').forEach(function (r) {
     r.addEventListener("change", function () {
       if (!r.checked) return;
       mode = r.value;
       DB.setSetting("linkMode", mode).catch(noop);
-      refresh();
+      renderLib();
+      if (sheetTrack) updateSheetLink();
     });
   });
   function loadMode() {
@@ -57,55 +59,6 @@
     });
   }
 
-  /* ---- URL解析と開始位置（v0.1の動作確認用） ---- */
-  function parseId(s) {
-    s = (s || "").trim();
-    var m = s.match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
-    if (m) return m[1];
-    return /^[A-Za-z0-9_-]{11}$/.test(s) ? s : "";
-  }
-  function parseSec(s) {
-    s = (s || "").trim();
-    if (s === "") return 0;
-    if (/^\d+$/.test(s)) return parseInt(s, 10);
-    var m = s.match(/^(\d{1,4}):([0-5]?\d)$/);
-    if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-    return NaN;
-  }
-  var MAX_SEC = 86399;
-
-  function refresh() {
-    var raw = $("#url").value;
-    var id = parseId(raw);
-    var sec = parseSec($("#sec").value);
-    var a = $("#openLink");
-    var msg = "";
-    if (raw.trim() !== "" && !id) msg = "動画のURLまたはIDを認識できません。";
-    else if (isNaN(sec) || sec < 0 || sec > MAX_SEC) msg = "開始位置は0〜86399秒（または 分:秒）で入力してください。";
-    $("#err").textContent = msg;
-
-    if (!id || msg) {
-      a.removeAttribute("href");
-      a.removeAttribute("target");
-      a.setAttribute("aria-disabled", "true");
-      a.classList.add("off");
-      $("#preview").textContent = "";
-      return;
-    }
-    var href;
-    if (mode === "C") href = "https://youtu.be/" + id + (sec > 0 ? "?t=" + sec : "");
-    else href = "https://www.youtube.com/watch?v=" + id + (sec > 0 ? "&t=" + sec + "s" : "");
-    a.href = href;
-    if (mode === "B") { a.target = "_blank"; a.rel = "noopener"; }
-    else { a.removeAttribute("target"); a.removeAttribute("rel"); }
-    a.removeAttribute("aria-disabled");
-    a.classList.remove("off");
-    $("#preview").textContent = "方式" + mode + "： " + href;
-  }
-  $("#url").addEventListener("input", refresh);
-  $("#sec").addEventListener("input", refresh);
-  refresh();
-
   /* ---- データ表示 ---- */
   var dirty = false;          // このセッションでデータを変えたか（バックアップ後はfalse）
   var lastBackupAt = 0;
@@ -113,6 +66,7 @@
   var pending = null;         // 検証済みの復元内容
   var fileText = "";
   var dbBroken = false;
+  var tracks = [];            // 登録済みの全曲（画面表示用）
 
   function fmtTime(ms) {
     try { return new Date(ms).toLocaleString("ja-JP"); } catch (e) { return String(ms); }
@@ -125,17 +79,6 @@
   }
   function isBackedUp() {
     return !dirty && lastBackupAt > 0 && (Date.now() - lastBackupAt) < 10 * 60 * 1000;
-  }
-
-  function renderDev(list) {
-    var ul = $("#devList");
-    while (ul.firstChild) ul.removeChild(ul.firstChild);
-    list.slice().sort(function (a, b) { return a.addedAt - b.addedAt; }).forEach(function (t) {
-      var li = document.createElement("li");
-      li.textContent = (t.title || "（無題）") + "／開始" + t.startSec + "秒／" +
-        (t.favorite ? "★" : "－") + "／" + t.videoId;
-      ul.appendChild(li);
-    });
   }
 
   function updateGate() {
@@ -156,7 +99,9 @@
       lastBackupAt = r[1] || 0;
       $("#cnt").textContent = trackCount + " 件";
       $("#lastBk").textContent = lastBackupAt ? fmtTime(lastBackupAt) : "なし";
-      renderDev(r[0]);
+      tracks = r[0];
+      renderLib();
+      checkDup();
       updateGate();
     }).catch(dbFail);
   }
@@ -290,29 +235,331 @@
     });
   });
 
-  /* ---- 開発用（v0.2のみ） ---- */
-  $("#btnSeed").addEventListener("click", function () {
-    var now = Date.now();
-    var starts = [0, 30, 45, 60, 90];
-    var list = [];
-    for (var i = 1; i <= 5; i++) {
-      list.push({
-        videoId: "TESTVID000" + i,
-        title: "テスト曲" + i,
-        channel: "テストチャンネル",
-        thumbUrl: "",
-        durationSec: 240,
-        addedAt: now + i,
-        favorite: i === 1 || i === 3,
-        startSec: starts[i - 1],
-        note: "",
-        metaFetchedAt: null,
-        source: "url"
-      });
+  /* ---- URL解析・開始位置・再生リンク ---- */
+  var MAX_SEC = 86399;
+  var YT_HOSTS = ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be"];
+
+  // 戻り値: { id, startSec(null=指定なし) } または null
+  function parseUrl(s) {
+    s = (s || "").trim();
+    if (s === "") return null;
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { id: s, startSec: null };
+    var u = null;
+    try { u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s); } catch (e) { return null; }
+    var host = u.hostname.toLowerCase();
+    if (YT_HOSTS.indexOf(host) < 0) return null;
+    var id = "";
+    var parts = u.pathname.split("/").filter(function (x) { return x !== ""; });
+    if (host.indexOf("youtu.be") >= 0) {
+      id = parts[0] || "";
+    } else if (parts[0] === "watch") {
+      id = u.searchParams.get("v") || "";
+    } else if (["shorts", "embed", "live", "v"].indexOf(parts[0]) >= 0) {
+      id = parts[1] || "";
     }
-    DB.putTracks(list).then(function () { dirty = true; return refreshData(); }).catch(dbFail);
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    var t = u.searchParams.get("t") || u.searchParams.get("start");
+    var st = null;
+    if (t) {
+      if (/^\d+$/.test(t)) st = parseInt(t, 10);
+      else {
+        var m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/i);
+        if (m && (m[1] || m[2] || m[3])) st = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+      }
+      if (st !== null && (st < 0 || st > MAX_SEC)) st = null;
+    }
+    return { id: id, startSec: st };
+  }
+
+  // 秒数。空欄は0。解釈できなければ NaN
+  function parseSec(s) {
+    s = (s || "").trim();
+    if (s === "") return 0;
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    var m = s.match(/^(\d{1,4}):([0-5]?\d)$/);
+    if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    return NaN;
+  }
+  // 範囲チェック。問題なければ空文字、あれば理由
+  function secError(sec, duration) {
+    if (isNaN(sec)) return "開始位置は秒（例 90）または 分:秒（例 1:30）で入力してください。";
+    var max = duration > 0 ? duration - 1 : MAX_SEC;
+    if (sec < 0 || sec > max) return "開始位置は0〜" + max + "秒の範囲で入力してください。";
+    return "";
+  }
+  function buildLink(id, sec, m) {
+    if (m === "C") return "https://youtu.be/" + id + (sec > 0 ? "?t=" + sec : "");
+    return "https://www.youtube.com/watch?v=" + id + (sec > 0 ? "&t=" + sec + "s" : "");
+  }
+  function setLinkAttrs(a, id, sec) {
+    a.href = buildLink(id, sec, mode);
+    if (mode === "B") { a.target = "_blank"; a.rel = "noopener"; }
+    else { a.removeAttribute("target"); a.removeAttribute("rel"); }
+    a.removeAttribute("aria-disabled");
+    a.classList.remove("off");
+  }
+  function disableLink(a) {
+    a.removeAttribute("href");
+    a.removeAttribute("target");
+    a.removeAttribute("rel");
+    a.setAttribute("aria-disabled", "true");
+    a.classList.add("off");
+  }
+  function thumbFor(id) { return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg"; }
+  function fmtSec(n) {
+    var h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+    var p = function (x) { return (x < 10 ? "0" : "") + x; };
+    return h > 0 ? h + ":" + p(m) + ":" + p(s) : m + ":" + p(s);
+  }
+
+  /* ---- 登録 ---- */
+  var cur = null;          // 入力中のURLの解析結果 { id, startSec }
+  var meta = null;         // { title, channel, fetched(bool) }
+  var secEdited = false;   // 開始位置を手で触ったか
+  var metaToken = 0;
+  var urlTimer = null;
+  var isDup = false;
+
+  function findTrack(id) {
+    for (var i = 0; i < tracks.length; i++) if (tracks[i].videoId === id) return tracks[i];
+    return null;
+  }
+
+  function updateAddBtn() {
+    var sec = parseSec($("#addSec").value);
+    var err = cur ? secError(sec, 0) : "";
+    $("#addErr").textContent = err;
+    $("#btnAdd").disabled = !(cur && !err && !isDup && !dbBroken);
+  }
+
+  function checkDup() {
+    if (!cur) { isDup = false; updateAddBtn(); return; }
+    isDup = !!findTrack(cur.id);
+    if (isDup) $("#addMsg").textContent = "登録済みです。";
+    else if ($("#addMsg").textContent === "登録済みです。") $("#addMsg").textContent = "";
+    updateAddBtn();
+  }
+
+  function showPreview() {
+    var box = $("#prev");
+    if (!cur) { box.hidden = true; return; }
+    box.hidden = false;
+    $("#prevImg").src = thumbFor(cur.id);
+    $("#prevTitle").textContent = meta && meta.title ? meta.title : "（タイトル未取得）";
+    $("#prevCh").textContent = meta && meta.channel ? meta.channel : "";
+    $("#metaState").textContent = !meta ? "タイトルを取得中…" :
+      (meta.fetched ? "自動取得：成功" : "自動取得：失敗（タイトルは登録後に編集できます）");
+  }
+
+  function fetchMeta(id) {
+    var token = ++metaToken;
+    meta = null;
+    showPreview();
+    var ctl = null, timer = null;
+    try { ctl = new AbortController(); timer = setTimeout(function () { ctl.abort(); }, 6000); } catch (e) { ctl = null; }
+    var url = "https://www.youtube.com/oembed?format=json&url=" +
+      encodeURIComponent("https://www.youtube.com/watch?v=" + id);
+    var p;
+    try { p = fetch(url, ctl ? { signal: ctl.signal } : {}); } catch (e) { p = Promise.reject(e); }
+    p.then(function (res) {
+      if (!res.ok) throw new Error("http");
+      return res.json();
+    }).then(function (j) {
+      if (timer) clearTimeout(timer);
+      if (token !== metaToken) return;
+      var title = typeof j.title === "string" ? j.title.slice(0, 200) : "";
+      var ch = typeof j.author_name === "string" ? j.author_name.slice(0, 200) : "";
+      meta = { title: title, channel: ch, fetched: !!title };
+      showPreview();
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      if (token !== metaToken) return;
+      meta = { title: "", channel: "", fetched: false };
+      showPreview();
+    });
+  }
+
+  function onUrlChange() {
+    var raw = $("#addUrl").value;
+    $("#addMsg").textContent = "";
+    $("#btnGoLib").hidden = true;
+    var r = parseUrl(raw);
+    if (!r) {
+      cur = null; meta = null; metaToken++;
+      isDup = false;
+      showPreview();
+      $("#addErr").textContent = raw.trim() === "" ? "" : "YouTubeの動画URLを認識できません。";
+      $("#btnAdd").disabled = true;
+      return;
+    }
+    $("#addErr").textContent = "";
+    var changed = !cur || cur.id !== r.id;
+    cur = r;
+    if (!secEdited) $("#addSec").value = r.startSec !== null ? String(r.startSec) : "0";
+    if (changed) fetchMeta(r.id);
+    checkDup();
+  }
+
+  $("#addUrl").addEventListener("input", function () {
+    if (urlTimer) clearTimeout(urlTimer);
+    urlTimer = setTimeout(onUrlChange, 250);
+  });
+  $("#addSec").addEventListener("input", function () { secEdited = true; updateAddBtn(); });
+
+  $("#btnPaste").addEventListener("click", function () {
+    if (!(navigator.clipboard && navigator.clipboard.readText)) {
+      $("#addMsg").textContent = "貼り付けできませんでした。入力欄を長押しして貼り付けてください。";
+      return;
+    }
+    navigator.clipboard.readText().then(function (t) {
+      $("#addUrl").value = (t || "").trim();
+      if (urlTimer) clearTimeout(urlTimer);
+      onUrlChange();
+    }, function () {
+      $("#addMsg").textContent = "貼り付けできませんでした。入力欄を長押しして貼り付けてください。";
+    });
   });
 
+  $("#btnAdd").addEventListener("click", function () {
+    if (!cur || isDup) return;
+    var sec = parseSec($("#addSec").value);
+    if (secError(sec, 0)) return;
+    var fetched = !!(meta && meta.fetched);
+    var rec = {
+      videoId: cur.id,
+      title: fetched ? meta.title : "",
+      channel: meta && meta.channel ? meta.channel : "",
+      thumbUrl: thumbFor(cur.id),
+      durationSec: null,
+      addedAt: Date.now(),
+      favorite: false,
+      startSec: sec,
+      note: "",
+      metaFetchedAt: fetched ? Date.now() : null,
+      source: "url"
+    };
+    $("#btnAdd").disabled = true;
+    DB.putTracks([rec]).then(function () {
+      dirty = true;
+      return refreshData();
+    }).then(function () {
+      $("#addMsg").textContent = "登録しました。";
+      $("#btnGoLib").hidden = false;
+      $("#addUrl").value = "";
+      $("#addSec").value = "0";
+      secEdited = false;
+      cur = null; meta = null; metaToken++; isDup = false;
+      showPreview();
+      $("#btnAdd").disabled = true;
+    }).catch(function () {
+      $("#addMsg").textContent = "登録できませんでした。";
+      updateAddBtn();
+    });
+  });
+  $("#btnGoLib").addEventListener("click", function () { showTab("lib"); });
+
+  /* ---- ライブラリ ---- */
+  function renderLib() {
+    var ul = $("#libList");
+    while (ul.firstChild) ul.removeChild(ul.firstChild);
+    var list = tracks.slice().sort(function (a, b) { return b.addedAt - a.addedAt; });
+    $("#libEmpty").hidden = list.length > 0;
+    $("#libCount").textContent = list.length > 0 ? list.length + "件" : "";
+    list.forEach(function (t) {
+      var li = document.createElement("li");
+      li.className = "row";
+      var img = document.createElement("img");
+      img.className = "thumb";
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = thumbFor(t.videoId);
+      li.appendChild(img);
+
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "rowmain";
+      var tt = document.createElement("span");
+      tt.className = "rt";
+      tt.textContent = t.title || "（タイトル未取得）";
+      var cc = document.createElement("span");
+      cc.className = "rc";
+      cc.textContent = (t.channel ? t.channel + "／" : "") + "開始 " + fmtSec(t.startSec || 0);
+      main.appendChild(tt);
+      main.appendChild(cc);
+      main.addEventListener("click", function () { openSheet(t.videoId); });
+      li.appendChild(main);
+
+      var a = document.createElement("a");
+      a.className = "btn play";
+      a.setAttribute("aria-label", "再生（YouTubeで開く）");
+      a.textContent = "▶";
+      setLinkAttrs(a, t.videoId, t.startSec || 0);
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---- 詳細シート ---- */
+  var sheetTrack = null;
+
+  function sheetSec() { return parseSec($("#shSec").value); }
+  function updateSheetLink() {
+    if (!sheetTrack) return;
+    var sec = sheetSec();
+    var err = secError(sec, sheetTrack.durationSec || 0);
+    $("#shErr").textContent = err;
+    var a = $("#shPlay");
+    if (err) disableLink(a); else setLinkAttrs(a, sheetTrack.videoId, sec);
+    $("#shSave").disabled = !!err;
+  }
+  function openSheet(id) {
+    var t = findTrack(id);
+    if (!t) return;
+    sheetTrack = t;
+    $("#shTitle").value = t.title || "";
+    $("#shCh").value = t.channel || "";
+    $("#shSec").value = String(t.startSec || 0);
+    $("#sheet").hidden = false;
+    updateSheetLink();
+  }
+  function closeSheet() {
+    sheetTrack = null;
+    $("#sheet").hidden = true;
+  }
+  $("#shSec").addEventListener("input", updateSheetLink);
+  $all("#sheet [data-step]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var cur2 = sheetSec();
+      if (isNaN(cur2)) cur2 = sheetTrack ? sheetTrack.startSec || 0 : 0;
+      var next = cur2 + parseInt(b.getAttribute("data-step"), 10);
+      var max = sheetTrack && sheetTrack.durationSec > 0 ? sheetTrack.durationSec - 1 : MAX_SEC;
+      if (next < 0) next = 0;
+      if (next > max) next = max;
+      $("#shSec").value = String(next);
+      updateSheetLink();
+    });
+  });
+  $("#shClose").addEventListener("click", closeSheet);
+  $("#sheet").addEventListener("click", function (e) { if (e.target === this) closeSheet(); });
+  $("#shSave").addEventListener("click", function () {
+    if (!sheetTrack) return;
+    var sec = sheetSec();
+    if (secError(sec, sheetTrack.durationSec || 0)) return;
+    var rec = {};
+    Object.keys(sheetTrack).forEach(function (k) { rec[k] = sheetTrack[k]; });
+    rec.title = $("#shTitle").value.trim().slice(0, 200);
+    rec.channel = $("#shCh").value.trim().slice(0, 200);
+    rec.startSec = sec;
+    DB.putTracks([rec]).then(function () {
+      dirty = true;
+      closeSheet();
+      return refreshData();
+    }).catch(function () {
+      $("#shErr").textContent = "保存できませんでした。";
+    });
+  });
+
+  /* ---- 全削除（個別削除はv0.4で追加） ---- */
   $("#btnWipe").addEventListener("click", function () {
     if (!window.confirm("登録データをすべて削除します。よろしいですか？")) return;
     DB.clearTracks().then(function () { dirty = true; return refreshData(); }).catch(dbFail);
