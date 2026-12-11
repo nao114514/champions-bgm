@@ -34,6 +34,14 @@
   <section id="p-add" class="panel" hidden>
     <h2>登録</h2>
     <div class="card">
+      <h3>1. YouTubeで探す</h3>
+      <label for="searchQ">検索ことば</label>
+      <input type="search" id="searchQ" placeholder="例：ポケモン 戦闘 BGM" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <a class="btn" id="searchLink" aria-disabled="true">YouTubeで検索</a>
+      <p class="sub small">見つけた動画で「共有」→「リンクをコピー」を押し、このアプリに戻ります。</p>
+    </div>
+    <div class="card">
+      <h3>2. URLを貼り付けて登録</h3>
       <label for="addUrl">YouTubeのURL</label>
       <input type="text" id="addUrl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://youtu.be/...">
       <button type="button" id="btnPaste" class="sec">クリップボードから貼り付け</button>

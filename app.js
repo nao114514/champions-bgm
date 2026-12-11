@@ -35,6 +35,7 @@
     mode = m;
     $all('input[name="lm"]').forEach(function (r) { r.checked = r.value === m; });
     renderLib();
+    updateSearchLink();
     if (sheetTrack) updateSheetLink();
   }
   $all('input[name="lm"]').forEach(function (r) {
@@ -43,6 +44,7 @@
       mode = r.value;
       DB.setSetting("linkMode", mode).catch(noop);
       renderLib();
+      updateSearchLink();
       if (sheetTrack) updateSheetLink();
     });
   });
@@ -311,6 +313,19 @@
     var p = function (x) { return (x < 10 ? "0" : "") + x; };
     return h > 0 ? h + ":" + p(m) + ":" + p(s) : m + ":" + p(s);
   }
+
+  /* ---- YouTubeで検索（APIは使わず、検索結果のページを開くだけ） ---- */
+  function updateSearchLink() {
+    var q = $("#searchQ").value.trim().slice(0, 100);
+    var a = $("#searchLink");
+    if (q === "") { disableLink(a); return; }
+    a.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+    if (mode === "B") { a.target = "_blank"; a.rel = "noopener"; }
+    else { a.removeAttribute("target"); a.removeAttribute("rel"); }
+    a.removeAttribute("aria-disabled");
+    a.classList.remove("off");
+  }
+  $("#searchQ").addEventListener("input", updateSearchLink);
 
   /* ---- 登録 ---- */
   var cur = null;          // 入力中のURLの解析結果 { id, startSec }
