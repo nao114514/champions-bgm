@@ -290,8 +290,8 @@
     return "";
   }
   function buildLink(id, sec, m) {
-    if (m === "C") return "https://youtu.be/" + id + (sec > 0 ? "?t=" + sec : "");
-    return "https://www.youtube.com/watch?v=" + id + (sec > 0 ? "&t=" + sec + "s" : "");
+    if (m === "C") return "https://youtu.be/" + id + "?t=" + (sec > 0 ? sec : 0);
+    return "https://www.youtube.com/watch?v=" + id + "&t=" + (sec > 0 ? sec : 0) + "s";
   }
   function setLinkAttrs(a, id, sec) {
     a.href = buildLink(id, sec, mode);
