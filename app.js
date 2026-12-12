@@ -451,7 +451,8 @@
       startSec: sec,
       note: "",
       metaFetchedAt: fetched ? Date.now() : null,
-      source: "url"
+      source: "url",
+      categories: []
     };
     $("#btnAdd").disabled = true;
     DB.putTracks([rec]).then(function () {
@@ -476,9 +477,122 @@
   /* ---- ライブラリ ---- */
   var query = "";
   var favOnly = false;
+  var catFilter = "";
+
+  /* ---- カテゴリ（曲の categories に名前で持つ。一覧は曲から集計する） ---- */
+  var CAT_MAX_LEN = 30;
+  function catsOf(t) { return Array.isArray(t.categories) ? t.categories : []; }
+  function allCats() {
+    var counts = Object.create(null);
+    tracks.forEach(function (t) { catsOf(t).forEach(function (c) { counts[c] = (counts[c] || 0) + 1; }); });
+    return Object.keys(counts).sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; })
+      .map(function (n) { return { name: n, count: counts[n] }; });
+  }
+  function cleanCatName(s) {
+    s = (s || "").trim();
+    if (s === "" || s.length > CAT_MAX_LEN || /[\u0000-\u001f\u007f]/.test(s)) return "";
+    return s;
+  }
+
+  function renderCatBar() {
+    var bar = $("#catBar");
+    clearEl(bar);
+    var cats = allCats();
+    if (catFilter && !cats.some(function (c) { return c.name === catFilter; })) catFilter = "";
+    bar.hidden = cats.length === 0;
+    if (cats.length === 0) return;
+    function chip(label, value) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (catFilter === value ? " on" : "");
+      b.setAttribute("aria-pressed", catFilter === value ? "true" : "false");
+      b.textContent = label;
+      b.addEventListener("click", function () { catFilter = value; renderLib(); });
+      bar.appendChild(b);
+    }
+    chip("すべて", "");
+    cats.forEach(function (c) { chip(c.name, c.name); });
+  }
+
+  function renderCatMgr() {
+    var ul = $("#catMgr");
+    clearEl(ul);
+    var cats = allCats();
+    $("#catNone").hidden = cats.length > 0;
+    cats.forEach(function (c) {
+      var li = document.createElement("li");
+      li.className = "catrow";
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = c.name;
+      inp.maxLength = CAT_MAX_LEN;
+      inp.setAttribute("aria-label", "カテゴリ名");
+      var cnt = document.createElement("span");
+      cnt.className = "sub";
+      cnt.textContent = c.count + "曲";
+      var ren = document.createElement("button");
+      ren.type = "button";
+      ren.className = "sec";
+      ren.textContent = "名前を変更";
+      ren.addEventListener("click", function () { renameCat(c.name, inp.value); });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger";
+      del.textContent = "削除";
+      del.addEventListener("click", function () { deleteCat(c.name); });
+      li.appendChild(inp);
+      li.appendChild(cnt);
+      li.appendChild(ren);
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+
+  function changeCats(fn) {
+    var changed = [];
+    tracks.forEach(function (t) {
+      var before = catsOf(t);
+      var after = fn(before.slice());
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        var rec = {};
+        Object.keys(t).forEach(function (k) { rec[k] = t[k]; });
+        rec.categories = after;
+        changed.push(rec);
+      }
+    });
+    if (changed.length === 0) return Promise.resolve(0);
+    return DB.putTracks(changed).then(function () { dirty = true; return refreshData(); }).then(function () { return changed.length; });
+  }
+  function uniq(list) {
+    var seen = Object.create(null);
+    return list.filter(function (x) { if (seen[x]) return false; seen[x] = true; return true; });
+  }
+  function renameCat(oldName, raw) {
+    var nn = cleanCatName(raw);
+    var msg = $("#catMsg");
+    if (nn === "") { msg.textContent = "名前は1〜" + CAT_MAX_LEN + "文字で入力してください。"; return; }
+    if (nn === oldName) { msg.textContent = "名前が変わっていません。"; return; }
+    var merge = allCats().some(function (c) { return c.name === nn; });
+    changeCats(function (list) {
+      return uniq(list.map(function (c) { return c === oldName ? nn : c; }));
+    }).then(function () {
+      if (catFilter === oldName) catFilter = nn;
+      renderLib();
+      msg.textContent = merge ? "「" + nn + "」と統合しました。" : "名前を変更しました。";
+    }).catch(function () { msg.textContent = "変更できませんでした。"; });
+  }
+  function deleteCat(name) {
+    if (!window.confirm("カテゴリ「" + name + "」を削除します。曲は消えません。よろしいですか？")) return;
+    changeCats(function (list) { return list.filter(function (c) { return c !== name; }); }).then(function () {
+      if (catFilter === name) catFilter = "";
+      renderLib();
+      $("#catMsg").textContent = "カテゴリを削除しました。";
+    }).catch(function () { $("#catMsg").textContent = "削除できませんでした。"; });
+  }
 
   function matches(t) {
     if (favOnly && !t.favorite) return false;
+    if (catFilter && catsOf(t).indexOf(catFilter) < 0) return false;
     if (query === "") return true;
     var hay = ((t.title || "") + " " + (t.channel || "")).toLowerCase();
     return hay.indexOf(query) >= 0;
@@ -494,6 +608,8 @@
     $("#libCount").textContent = all.length > 0 ?
       (list.length === all.length ? all.length + "件" : list.length + " / " + all.length + "件") : "";
     list.forEach(function (t) { ul.appendChild(buildRow(t)); });
+    renderCatBar();
+    renderCatMgr();
     renderHome(all);
   }
 
@@ -610,6 +726,43 @@
   /* ---- 詳細シート ---- */
   var sheetTrack = null;
   var sheetFav = false;
+  var sheetCats = [];
+
+  function renderShCats() {
+    var box = $("#shCats");
+    clearEl(box);
+    var names = uniq(allCats().map(function (c) { return c.name; }).concat(sheetCats));
+    names.sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+    if (names.length === 0) {
+      var p = document.createElement("span");
+      p.className = "sub";
+      p.textContent = "カテゴリはまだありません。下の欄から追加できます。";
+      box.appendChild(p);
+      return;
+    }
+    names.forEach(function (n) {
+      var on = sheetCats.indexOf(n) >= 0;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (on ? " on" : "");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = n;
+      b.addEventListener("click", function () {
+        var i = sheetCats.indexOf(n);
+        if (i >= 0) sheetCats.splice(i, 1); else sheetCats.push(n);
+        renderShCats();
+      });
+      box.appendChild(b);
+    });
+  }
+  $("#shCatAdd").addEventListener("click", function () {
+    var nn = cleanCatName($("#shCatNew").value);
+    if (nn === "") { $("#shCatErr").textContent = "カテゴリ名は1〜" + CAT_MAX_LEN + "文字で入力してください。"; return; }
+    $("#shCatErr").textContent = "";
+    if (sheetCats.indexOf(nn) < 0) sheetCats.push(nn);
+    $("#shCatNew").value = "";
+    renderShCats();
+  });
 
   function showFav() {
     var b = $("#shFav");
@@ -634,6 +787,10 @@
     if (!t) return;
     sheetTrack = t;
     sheetFav = !!t.favorite;
+    sheetCats = catsOf(t).slice();
+    $("#shCatErr").textContent = "";
+    $("#shCatNew").value = "";
+    renderShCats();
     showFav();
     $("#shTitle").value = t.title || "";
     $("#shCh").value = t.channel || "";
@@ -670,6 +827,7 @@
     rec.channel = $("#shCh").value.trim().slice(0, 200);
     rec.startSec = sec;
     rec.favorite = sheetFav;
+    rec.categories = sheetCats.slice();
     DB.putTracks([rec]).then(function () {
       dirty = true;
       closeSheet();

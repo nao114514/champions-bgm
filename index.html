@@ -90,6 +90,7 @@
       <input type="search" id="libQ" placeholder="曲名・チャンネルで検索" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button type="button" id="favOnly" class="sec" aria-pressed="false">★のみ</button>
     </div>
+    <div class="chips" id="catBar" hidden></div>
     <div class="card" id="libEmpty">
       <p>まだBGMが登録されていません。</p>
       <p class="sub">「登録」タブで、YouTubeのURLを貼り付けて登録します。</p>
@@ -128,6 +129,13 @@
       </div>
       <button type="button" id="btnWipe" class="danger">登録データをすべて削除</button>
       <p class="sub small">曲ごとの削除は、ライブラリの詳細画面からできます。</p>
+    </div>
+
+    <div class="card">
+      <h3>カテゴリの管理</h3>
+      <p class="sub" id="catNone">カテゴリはまだありません。曲の詳細画面で追加できます。</p>
+      <ul id="catMgr" class="catlist"></ul>
+      <p class="sub" id="catMsg" role="status"></p>
     </div>
 
     <div class="card">
@@ -170,6 +178,13 @@
   <div class="sheet-body">
     <h3 id="shHead">詳細</h3>
     <button type="button" id="shFav" class="sec" aria-pressed="false">☆ お気に入りに追加</button>
+    <label>カテゴリ</label>
+    <div class="chips" id="shCats"></div>
+    <div class="bar">
+      <input type="text" id="shCatNew" placeholder="新しいカテゴリ" maxlength="30" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="button" id="shCatAdd" class="sec">追加</button>
+    </div>
+    <p class="err" id="shCatErr" role="alert"></p>
     <label for="shTitle">タイトル</label>
     <input type="text" id="shTitle" maxlength="200">
     <label for="shCh">チャンネル名</label>

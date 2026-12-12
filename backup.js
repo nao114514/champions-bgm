@@ -7,12 +7,26 @@
   var MAX_CHARS = 5 * 1024 * 1024;
   var MAX_SEC = 86399;
   var KNOWN = ["videoId", "title", "channel", "thumbUrl", "durationSec", "addedAt",
-    "favorite", "startSec", "note", "metaFetchedAt", "source"];
+    "favorite", "startSec", "note", "metaFetchedAt", "source", "categories"];
   var BAD_KEYS = ["__proto__", "constructor", "prototype"];
 
   function str(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
   function isInt(n) { return typeof n === "number" && isFinite(n) && Math.floor(n) === n; }
   function isNum(n) { return typeof n === "number" && isFinite(n); }
+
+  // カテゴリ：文字列の配列。空欄・長すぎる名前・重複・制御文字を含むものは除く（数の上限はなし）
+  function cleanCats(v) {
+    if (!Array.isArray(v)) return [];
+    var seen = Object.create(null), out = [];
+    v.forEach(function (x) {
+      if (typeof x !== "string") return;
+      var n = x.trim();
+      if (n === "" || n.length > 30 || /[\u0000-\u001f\u007f]/.test(n) || seen[n]) return;
+      seen[n] = true;
+      out.push(n);
+    });
+    return out;
+  }
 
   function cleanTrack(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return null;
@@ -39,7 +53,8 @@
       startSec: start,
       note: str(o.note, 500),
       metaFetchedAt: isNum(o.metaFetchedAt) ? o.metaFetchedAt : null,
-      source: o.source === "search" ? "search" : "url"
+      source: o.source === "search" ? "search" : "url",
+      categories: cleanCats(o.categories)
     };
     Object.keys(o).forEach(function (k) {
       if (KNOWN.indexOf(k) < 0 && BAD_KEYS.indexOf(k) < 0) t[k] = o[k];

@@ -1,6 +1,6 @@
 /* バージョンを上げるときは、この VERSION と config.js の APP_VERSION を必ず同じ値にする。
    sw.js 自体の中身が変わらないと、端末が更新を検知できないため、ここにも書いておく。 */
-var VERSION = "0.6.0";
+var VERSION = "0.7.0";
 var CACHE = "champions-bgm-" + VERSION;
 var FILES = [
   "./",

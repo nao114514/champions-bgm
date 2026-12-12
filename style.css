@@ -312,3 +312,22 @@ button.on { background: var(--accent); color: #fff; }
 .quick button { margin: 0; }
 #p-home h3 { margin: 16px 0 6px; }
 #homeFav > button { margin-top: 8px; }
+
+/* ---- v0.7 追加（カテゴリ） ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chip {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-weight: 500;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+ul.catlist { list-style: none; margin: 0; padding: 0; }
+.catrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.catrow input { flex: 1 1 140px; min-width: 0; margin: 0; }
+.catrow button { width: auto; margin: 0; padding: 0 12px; min-height: 44px; }
