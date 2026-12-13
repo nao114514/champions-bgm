@@ -289,9 +289,10 @@
     if (sec < 0 || sec > max) return "開始位置は0〜" + max + "秒の範囲で入力してください。";
     return "";
   }
+  /* 開始位置0秒のときは t=1 を付ける（t=0 だとYouTubeが視聴位置から再生するため。実機で確認済み） */
   function buildLink(id, sec, m) {
-    if (m === "C") return "https://youtu.be/" + id + "?t=" + (sec > 0 ? sec : 0);
-    return "https://www.youtube.com/watch?v=" + id + "&t=" + (sec > 0 ? sec : 0) + "s";
+    if (m === "C") return "https://youtu.be/" + id + "?t=" + (sec > 0 ? sec : 1);
+    return "https://www.youtube.com/watch?v=" + id + "&t=" + (sec > 0 ? sec : 1) + "s";
   }
   function setLinkAttrs(a, id, sec) {
     a.href = buildLink(id, sec, mode);
